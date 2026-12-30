@@ -2,9 +2,11 @@
 
 Ask a question, get an animated explainer video with voice over.
 
-Current status: **ADK research + scene planning**. A question is researched by
-a Google ADK agent and turned into a Pydantic-validated scene plan by a second
-ADK planner agent. TTS, rendering, and video playback are not wired up yet.
+Current status: **ADK research + scene planning + Remotion video rendering**.
+A question is researched by a Google ADK agent and turned into a
+Pydantic-validated scene plan by a second ADK planner agent. The saved lesson
+JSON is then rendered to an animated MP4 with the Remotion engine and played
+back in the app. TTS voice over is not wired up yet.
 
 See `PROCEDURE.txt` for the full pipeline plan and `TECH_STACK.txt` for tools.
 
@@ -12,12 +14,13 @@ See `PROCEDURE.txt` for the full pipeline plan and `TECH_STACK.txt` for tools.
 
 - Python 3.11+
 - [`uv`](https://docs.astral.sh/uv/)
-- (later, for rendering) Node 18+, ffmpeg/ffprobe, Remotion
+- Node 18+ (Remotion renders with its bundled headless browser and FFmpeg)
 
 ## Setup
 
 ```bash
 uv sync
+cd remotion && npm install
 ```
 
 ## Run
@@ -71,6 +74,31 @@ Google email must match their account email.
 | GET    | `/api/jobs/{id}`          | Current job status + storyboard               |
 | GET    | `/api/jobs/{id}/events`   | SSE stream of progress updates                |
 | GET    | `/api/jobs/{id}/manifest` | Final lesson manifest (409 until ready)       |
+| GET    | `/api/jobs/{id}/video`    | Rendered MP4 stream (409 until ready)         |
+
+## Video engine
+
+The Remotion project lives in `remotion/`. It reads a lesson JSON, builds a
+contiguous timeline from the scene frame fields, and renders animated title,
+bullets, diagram, and equation scenes with a persistent teacher presenter,
+sentence captions, scene header, and progress bar.
+
+Preview the demo lesson in Remotion Studio:
+
+```bash
+cd remotion
+npm run studio
+```
+
+Render any saved lesson JSON to `output/videos/<name>.mp4`:
+
+```bash
+cd remotion
+node scripts/render.mjs ../output/lessons/test-vaccines-45s.json
+```
+
+Set `CRX_RENDER_ENABLED=false` to stop jobs after the storyboard without
+rendering.
 
 Example:
 
@@ -94,16 +122,19 @@ app/
   email.py     Resend email sender with dev console fallback
   models.py    Scene / Lesson / Job schema
   store.py     In-memory job store + SSE pub/sub
-  pipeline.py  question -> research -> scene plan
+  pipeline.py  question -> research -> scene plan -> render
+  renderer.py  Runs the Remotion renderer as a subprocess
   routes.py    API routes
   ai/
     researcher.py  ADK agent: explanation + narration
     planner.py     ADK agent: structured lesson JSON
-static/        Frontend (auth, ask form, progress, storyboard)
+remotion/      Remotion video engine (React + TypeScript)
+static/        Frontend (auth, ask form, progress, video, storyboard)
 ```
 
 ## Next steps
 
 1. Add per-scene TTS and measure duration with ffprobe.
-2. Build the Remotion `Lesson` composition and render chunks.
-3. Stream finished clips to the frontend.
+2. Embed scene audio in the Remotion composition and re-time scenes from real
+   audio durations.
+3. Add more visual scene types and a reusable component library.
