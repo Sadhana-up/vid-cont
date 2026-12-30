@@ -434,7 +434,8 @@ def apply_timing(lesson: Lesson) -> Lesson:
         start = round(cursor, 2)
         end = round(start + duration, 2)
         start_frame = round(start * fps)
-        duration_frames = max(1, round(duration * fps))
+        end_frame = round(end * fps)
+        duration_frames = max(1, end_frame - start_frame)
         scenes.append(
             scene.model_copy(
                 update={
