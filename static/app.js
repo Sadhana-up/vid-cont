@@ -5,6 +5,9 @@ const statusEl = document.getElementById("status");
 const statusMessage = document.getElementById("status-message");
 const statusProgress = document.getElementById("status-progress");
 const barFill = document.getElementById("bar-fill");
+const videoSection = document.getElementById("video-section");
+const videoTitle = document.getElementById("video-title");
+const lessonVideo = document.getElementById("lesson-video");
 const storyboardEl = document.getElementById("storyboard");
 const lessonTitle = document.getElementById("lesson-title");
 const scenesEl = document.getElementById("scenes");
@@ -217,6 +220,10 @@ function resetAppState() {
   activeJobId = null;
   submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
   statusEl.hidden = true;
+  videoSection.hidden = true;
+  lessonVideo.pause();
+  lessonVideo.removeAttribute("src");
+  lessonVideo.load();
   storyboardEl.hidden = true;
   scenesEl.replaceChildren();
   researchEl.hidden = true;
@@ -419,6 +426,16 @@ function handleEvent(job) {
 
   if (job.lesson) {
     renderStoryboard(job.lesson);
+  }
+
+  if (job.video_url) {
+    if (lessonVideo.getAttribute("src") !== job.video_url) {
+      lessonVideo.src = job.video_url;
+    }
+    if (job.lesson && job.lesson.title) {
+      videoTitle.textContent = job.lesson.title;
+    }
+    videoSection.hidden = false;
   }
 
   if (job.status === "storyboard_ready" || job.status === "done") {

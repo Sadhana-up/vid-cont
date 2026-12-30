@@ -163,6 +163,18 @@ body {
 
 .storyboard { margin-top: 32px; }
 
+.video-section { margin-top: 32px; }
+
+.lesson-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
 .storyboard-head {
   display: flex;
   align-items: center;
