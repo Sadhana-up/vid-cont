@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     max_active_jobs_per_user: int = 2
     max_jobs: int = 200
     job_ttl_seconds: int = 60 * 60
+    render_enabled: bool = True
+    remotion_render_timeout_seconds: int = 15 * 60
 
     auth_db_path: str = "data/auth.db"
     session_ttl_seconds: int = 60 * 60 * 24 * 7

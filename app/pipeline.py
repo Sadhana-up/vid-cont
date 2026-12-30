@@ -3,7 +3,9 @@ from pathlib import Path
 
 from app.ai import run_plan, run_research
 from app.ai.moderator import PolicyViolationError, check_question
+from app.config import settings
 from app.models import JobStatus, Lesson
+from app.renderer import RenderError, render_lesson
 from app.store import store
 
 logger = logging.getLogger(__name__)
@@ -76,13 +78,54 @@ async def run_pipeline(job_id: str, question: str) -> None:
         lesson = await run_plan(question, research)
         lesson_file = save_lesson_json(job_id, lesson)
 
+        if not settings.render_enabled:
+            store.update(
+                job_id,
+                progress=100,
+                message="Storyboard ready.",
+                lesson=lesson,
+                lesson_file=str(lesson_file),
+                status=JobStatus.storyboard_ready,
+            )
+            return
+
+        store.update(
+            job_id,
+            progress=82,
+            message="Storyboard ready. Rendering the video with Remotion...",
+            lesson=lesson,
+            lesson_file=str(lesson_file),
+            status=JobStatus.rendering,
+        )
+
+        def render_progress(progress: int, message: str) -> None:
+            store.update(job_id, progress=progress, message=message)
+
+        try:
+            video_file = await render_lesson(
+                job_id, lesson_file, on_progress=render_progress
+            )
+        except RenderError as exc:
+            logger.exception("Job %s video rendering failed", job_id)
+            store.update(
+                job_id,
+                status=JobStatus.error,
+                progress=100,
+                message="Video rendering failed.",
+                error=(
+                    "The storyboard was created, but the video could not be "
+                    "rendered. Please try again."
+                ),
+            )
+            return
+
         store.update(
             job_id,
             progress=100,
-            message="Storyboard ready.",
-            lesson=lesson,
-            lesson_file=str(lesson_file),
-            status=JobStatus.storyboard_ready,
+            message="Video ready.",
+            video_file=str(video_file),
+            video_url=f"/api/jobs/{job_id}/video",
+            status=JobStatus.done,
         )
     except PolicyViolationError as exc:
         logger.info("Job %s blocked by policy (%s)", job_id, exc.category)

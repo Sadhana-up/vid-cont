@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 from sse_starlette.sse import EventSourceResponse
 
 from app.auth import get_verified_user
@@ -137,4 +138,22 @@ async def get_manifest(
         "job_id": job.id,
         "lesson": job.lesson.model_dump(),
         "file": Path(job.lesson_file).name if job.lesson_file else None,
+        "video_url": job.video_url,
     }
+
+
+@router.get("/jobs/{job_id}/video")
+async def get_video(
+    job_id: str, user: dict[str, Any] = Depends(get_verified_user)
+) -> FileResponse:
+    job = _owned_job(job_id, user)
+    if not job.video_file:
+        raise HTTPException(status_code=409, detail="Video not ready yet")
+    path = Path(job.video_file)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Video file not found")
+    return FileResponse(
+        path,
+        media_type="video/mp4",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )

@@ -71,6 +71,7 @@ class Lesson(BaseModel):
 class JobStatus(str, Enum):
     queued = "queued"
     scripting = "scripting"
+    rendering = "rendering"
     storyboard_ready = "storyboard_ready"
     done = "done"
     error = "error"
@@ -96,4 +97,6 @@ class Job(BaseModel):
     research: str | None = None
     lesson: Lesson | None = None
     lesson_file: str | None = Field(default=None, exclude=True)
+    video_file: str | None = Field(default=None, exclude=True)
+    video_url: str | None = None
     error: str | None = None
