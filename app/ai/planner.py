@@ -21,7 +21,14 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.ai.researcher import _require_api_key
 from app.config import settings
-from app.models import Lesson, Scene, Visual, VisualComponent, VisualType
+from app.models import (
+    Lesson,
+    Scene,
+    ThemeName,
+    Visual,
+    VisualComponent,
+    VisualType,
+)
 
 load_dotenv()
 
@@ -104,6 +111,14 @@ class LessonPlan(BaseModel):
     )
     summary: str = Field(
         description="One or two sentence overview of what the lesson explains.",
+    )
+    theme: ThemeName = Field(
+        description=(
+            "Visual theme for the whole video. Choose the best fit: 'midnight' "
+            "(dark space/tech), 'paper' (warm editorial/humanities), "
+            "'chalkboard' (classroom/kids/biology), 'blueprint' (math/"
+            "engineering), 'sunset' (creative/arts/inspiration)."
+        ),
     )
     language: str = Field(description="Language code for the narration, e.g. 'en'.")
     scenes: list[LessonPlanScene] = Field(
@@ -257,6 +272,12 @@ Visual contract (this JSON drives a Remotion renderer):
   match what the narration says in that scene.
 - Set title to a short descriptive lesson title, a subject area, a concise
   summary, and the language code.
+- Choose a theme so every lesson has an appropriate visual identity: "midnight"
+  for space, physics, or computer science; "paper" for history, literature, or
+  humanities; "chalkboard" for biology, classroom, or young audiences;
+  "blueprint" for mathematics, engineering, or technical topics; "sunset" for
+  creative arts or inspirational topics. If the question explicitly asks for a
+  visual style, pick the closest theme and honor it.
 
 All list items must be plain strings. Do not leave required fields blank.
 """
@@ -348,6 +369,7 @@ def _normalize_plan(plan: LessonPlan) -> Lesson:
         title=plan.title.strip(),
         subject=plan.subject.strip(),
         summary=plan.summary.strip(),
+        theme=plan.theme,
         language=plan.language.strip(),
         scenes=scenes,
     )

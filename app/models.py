@@ -54,12 +54,21 @@ class Scene(BaseModel):
     duration_in_frames: int | None = None
 
 
+class ThemeName(str, Enum):
+    midnight = "midnight"
+    paper = "paper"
+    chalkboard = "chalkboard"
+    blueprint = "blueprint"
+    sunset = "sunset"
+
+
 class Lesson(BaseModel):
     schema_version: str = "1.0"
     question: str | None = None
     title: str
     subject: str = "General"
     summary: str = ""
+    theme: ThemeName | None = None
     language: str = "en"
     fps: int = 30
     width: int = 1920
