@@ -2,11 +2,12 @@
 
 Ask a question, get an animated explainer video with voice over.
 
-Current status: **ADK research + scene planning + Remotion video rendering**.
-A question is researched by a Google ADK agent and turned into a
-Pydantic-validated scene plan by a second ADK planner agent. The saved lesson
-JSON is then rendered to an animated MP4 with the Remotion engine and played
-back in the app. TTS voice over is not wired up yet.
+Current status: **ADK research + scene planning + Kokoro TTS + Remotion video
+rendering**. A question is researched by a Google ADK agent and turned into a
+Pydantic-validated scene plan by a second ADK planner agent. Each scene's
+narration is synthesized locally with Kokoro-82M, the lesson is re-timed to the
+real audio durations, rendered to an animated MP4 with Remotion, and played
+back in the app.
 
 See `PROCEDURE.txt` for the full pipeline plan and `TECH_STACK.txt` for tools.
 
@@ -20,8 +21,12 @@ See `PROCEDURE.txt` for the full pipeline plan and `TECH_STACK.txt` for tools.
 
 ```bash
 uv sync
+uv run python scripts/download_kokoro.py
 cd remotion && npm install
 ```
+
+The Kokoro download is about 340 MB and is stored in `models/kokoro/` (ignored by
+git).
 
 ## Run
 
@@ -98,7 +103,26 @@ node scripts/render.mjs ../output/lessons/test-vaccines-45s.json
 ```
 
 Set `CRX_RENDER_ENABLED=false` to stop jobs after the storyboard without
-rendering.
+rendering, or `CRX_TTS_ENABLED=false` to render silent videos.
+
+## Voice over (TTS)
+
+Narration is generated locally with Kokoro-82M through `kokoro-onnx` — free,
+offline, and no API key:
+
+```env
+CRX_TTS_ENABLED=true
+CRX_TTS_PROVIDER=kokoro
+CRX_TTS_VOICE=am_michael
+CRX_TTS_SPEED=1.0
+CRX_TTS_LANG=en-us
+CRX_TTS_KOKORO_MODEL_PATH=models/kokoro/kokoro-v1.0.onnx
+CRX_TTS_KOKORO_VOICES_PATH=models/kokoro/voices-v1.0.bin
+```
+
+The pipeline writes per-scene WAV files to `remotion/public/audio/<job_id>/`,
+measures their real durations, re-times all scene boundaries, then Remotion
+plays each clip with `<Audio>` inside its scene.
 
 Example:
 
@@ -122,19 +146,20 @@ app/
   email.py     Resend email sender with dev console fallback
   models.py    Scene / Lesson / Job schema
   store.py     In-memory job store + SSE pub/sub
-  pipeline.py  question -> research -> scene plan -> render
+  pipeline.py  question -> research -> scene plan -> TTS -> render
+  tts.py       Kokoro-82M narration + scene re-timing
   renderer.py  Runs the Remotion renderer as a subprocess
   routes.py    API routes
   ai/
     researcher.py  ADK agent: explanation + narration
     planner.py     ADK agent: structured lesson JSON
 remotion/      Remotion video engine (React + TypeScript)
+scripts/       Model download helpers
 static/        Frontend (auth, ask form, progress, video, storyboard)
 ```
 
 ## Next steps
 
-1. Add per-scene TTS and measure duration with ffprobe.
-2. Embed scene audio in the Remotion composition and re-time scenes from real
-   audio durations.
-3. Add more visual scene types and a reusable component library.
+1. Add word-level caption timing synced to the generated narration.
+2. Add more visual scene types and a reusable component library.
+3. Persist jobs in SQLite and clean up old lesson/video/audio artifacts.
