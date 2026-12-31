@@ -442,8 +442,8 @@ def apply_timing(lesson: Lesson) -> Lesson:
                     "duration_sec": duration,
                     "start_sec": start,
                     "end_sec": end,
-                    "audio_url": None,
-                    "audio_duration_sec": None,
+                    "audio_url": scene.audio_url,
+                    "audio_duration_sec": scene.audio_duration_sec,
                     "start_frame": start_frame,
                     "duration_in_frames": duration_frames,
                 }

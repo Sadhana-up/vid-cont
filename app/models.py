@@ -71,6 +71,7 @@ class Lesson(BaseModel):
 class JobStatus(str, Enum):
     queued = "queued"
     scripting = "scripting"
+    voicing = "voicing"
     rendering = "rendering"
     storyboard_ready = "storyboard_ready"
     done = "done"

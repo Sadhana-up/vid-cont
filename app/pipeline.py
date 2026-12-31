@@ -7,6 +7,7 @@ from app.config import settings
 from app.models import JobStatus, Lesson
 from app.renderer import RenderError, render_lesson
 from app.store import store
+from app.tts import TTSError, add_scene_audio
 
 logger = logging.getLogger(__name__)
 
@@ -76,9 +77,9 @@ async def run_pipeline(job_id: str, question: str) -> None:
         )
 
         lesson = await run_plan(question, research)
-        lesson_file = save_lesson_json(job_id, lesson)
 
         if not settings.render_enabled:
+            lesson_file = save_lesson_json(job_id, lesson)
             store.update(
                 job_id,
                 progress=100,
@@ -88,6 +89,46 @@ async def run_pipeline(job_id: str, question: str) -> None:
                 status=JobStatus.storyboard_ready,
             )
             return
+
+        if settings.tts_enabled:
+            store.update(
+                job_id,
+                progress=64,
+                message="Storyboard ready. Generating narration voice over...",
+                lesson=lesson,
+                status=JobStatus.voicing,
+            )
+
+            def tts_progress(done: int, total: int, scene_id: str) -> None:
+                progress = 64 + round(16 * done / max(1, total))
+                store.update(
+                    job_id,
+                    progress=progress,
+                    message=(
+                        "Generating narration voice over... "
+                        f"scene {done}/{total}"
+                    ),
+                )
+
+            try:
+                lesson = await add_scene_audio(
+                    job_id, lesson, on_progress=tts_progress
+                )
+            except TTSError as exc:
+                logger.exception("Job %s voice generation failed", job_id)
+                store.update(
+                    job_id,
+                    status=JobStatus.error,
+                    progress=100,
+                    message="Voice generation failed.",
+                    error=(
+                        "The narration audio could not be generated. Check the "
+                        "Kokoro TTS setup and try again."
+                    ),
+                )
+                return
+
+        lesson_file = save_lesson_json(job_id, lesson)
 
         store.update(
             job_id,

@@ -1,4 +1,4 @@
-import {AbsoluteFill, Sequence, useVideoConfig} from "remotion";
+import {AbsoluteFill, Audio, Sequence, staticFile, useVideoConfig} from "remotion";
 import {Background} from "./components/Background";
 import {Chrome} from "./components/Chrome";
 import {SceneStage} from "./components/SceneStage";
@@ -20,6 +20,9 @@ export const LessonVideo: React.FC<Lesson> = (lesson) => {
           from={scene.start_frame}
           durationInFrames={scene.duration_in_frames}
         >
+          {scene.audio_url ? (
+            <Audio src={staticFile(scene.audio_url)} />
+          ) : null}
           <SceneStage
             scene={scene}
             index={index}
