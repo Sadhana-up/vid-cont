@@ -1,6 +1,7 @@
 import {spring, useCurrentFrame, useVideoConfig} from "remotion";
 import {clamp, chunk} from "../anim";
-import {cardStyle, colors, fontFamily} from "../theme";
+import {cardStyleFor, useTheme} from "../ThemeContext";
+import {withAlpha} from "../themes";
 import type {SceneProps} from "../types";
 
 type Node = {
@@ -31,74 +32,87 @@ const getNodes = (scene: SceneProps["scene"]): Node[] => {
 
 const ArrowRight: React.FC<{progress: number; color?: string}> = ({
   progress,
-  color = colors.accent,
-}) => (
-  <svg
-    width={74}
-    height={44}
-    viewBox="0 0 74 44"
-    style={{
-      flexShrink: 0,
-      opacity: progress,
-      transform: `translateX(${(1 - progress) * -14}px)`,
-    }}
-  >
-    <line
-      x1="6"
-      y1="22"
-      x2="54"
-      y2="22"
-      stroke={color}
-      strokeWidth="4"
-      strokeLinecap="round"
-      strokeDasharray="64"
-      strokeDashoffset={64 * (1 - progress)}
-    />
-    <path
-      d="M50 11 L66 22 L50 33"
-      fill="none"
-      stroke={color}
-      strokeWidth="4.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      opacity={clamp((progress - 0.45) / 0.55)}
-    />
-  </svg>
-);
+  color,
+}) => {
+  const theme = useTheme();
+  const stroke = color || theme.colors.accent;
+  return (
+    <svg
+      width={74}
+      height={44}
+      viewBox="0 0 74 44"
+      style={{
+        flexShrink: 0,
+        opacity: progress,
+        transform: `translateX(${(1 - progress) * -14}px)`,
+      }}
+    >
+      <line
+        x1="6"
+        y1="22"
+        x2="54"
+        y2="22"
+        stroke={stroke}
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeDasharray="64"
+        strokeDashoffset={64 * (1 - progress)}
+      />
+      <path
+        d="M50 11 L66 22 L50 33"
+        fill="none"
+        stroke={stroke}
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={clamp((progress - 0.45) / 0.55)}
+      />
+    </svg>
+  );
+};
 
-const ArrowDown: React.FC<{progress: number}> = ({progress}) => (
-  <svg
-    width={44}
-    height={54}
-    viewBox="0 0 44 54"
-    style={{opacity: progress, transform: `translateY(${(1 - progress) * -10}px)`}}
-  >
-    <line
-      x1="22"
-      y1="4"
-      x2="22"
-      y2="40"
-      stroke={colors.accent2}
-      strokeWidth="4"
-      strokeLinecap="round"
-      strokeDasharray="40"
-      strokeDashoffset={40 * (1 - progress)}
-    />
-    <path
-      d="M11 36 L22 50 L33 36"
-      fill="none"
-      stroke={colors.accent2}
-      strokeWidth="4.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      opacity={clamp((progress - 0.45) / 0.55)}
-    />
-  </svg>
-);
+const ArrowDown: React.FC<{progress: number}> = ({progress}) => {
+  const theme = useTheme();
+  return (
+    <svg
+      width={44}
+      height={54}
+      viewBox="0 0 44 54"
+      style={{
+        opacity: progress,
+        transform: `translateY(${(1 - progress) * -10}px)`,
+      }}
+    >
+      <line
+        x1="22"
+        y1="4"
+        x2="22"
+        y2="40"
+        stroke={theme.colors.accent2}
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeDasharray="40"
+        strokeDashoffset={40 * (1 - progress)}
+      />
+      <path
+        d="M11 36 L22 50 L33 36"
+        fill="none"
+        stroke={theme.colors.accent2}
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={clamp((progress - 0.45) / 0.55)}
+      />
+    </svg>
+  );
+};
 
 export const DiagramScene: React.FC<SceneProps> = ({scene, duration}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const theme = useTheme();
+  const {colors} = theme;
+  const card = cardStyleFor(theme);
   const nodes = getNodes(scene);
 
   if (nodes.length === 0) {
@@ -112,6 +126,7 @@ export const DiagramScene: React.FC<SceneProps> = ({scene, duration}) => {
 
   const titleSize = perRow <= 2 ? 38 : 32;
   const detailSize = perRow <= 2 ? 25 : 22;
+  const badgeText = theme.isLight ? "#FFFFFF" : colors.bgDeep;
 
   const nodeDelay = (index: number) => 8 + index * stagger;
 
@@ -128,7 +143,7 @@ export const DiagramScene: React.FC<SceneProps> = ({scene, duration}) => {
         alignItems: "center",
         justifyContent: "center",
         gap: 10,
-        fontFamily,
+        fontFamily: theme.fontFamily,
       }}
     >
       {rows.map((row, rowIndex) => {
@@ -195,11 +210,11 @@ export const DiagramScene: React.FC<SceneProps> = ({scene, duration}) => {
                         minHeight: perRow <= 2 ? 196 : 172,
                         padding: perRow <= 2 ? "30px 32px" : "24px 26px",
                         borderRadius: 28,
-                        ...cardStyle,
-                        border: `1.5px solid ${isCurrent ? `${accent}AA` : colors.panelBorder}`,
+                        ...card,
+                        border: `1.5px solid ${isCurrent ? withAlpha(accent, 0.66) : colors.panelBorder}`,
                         boxShadow: isCurrent
-                          ? `0 24px 58px rgba(0,0,0,0.44), 0 0 38px ${accent}38`
-                          : cardStyle.boxShadow,
+                          ? `${theme.cardShadow}, 0 0 38px ${withAlpha(accent, 0.22)}`
+                          : card.boxShadow,
                         opacity: progress,
                         transform: `translateY(${(1 - progress) * 38}px) scale(${0.95 + progress * 0.05})`,
                         display: "flex",
@@ -221,14 +236,14 @@ export const DiagramScene: React.FC<SceneProps> = ({scene, duration}) => {
                             height: 44,
                             borderRadius: 14,
                             background: `linear-gradient(135deg, ${accent}, rgba(255,255,255,0.92))`,
-                            color: colors.bgDeep,
+                            color: badgeText,
                             fontSize: 21,
                             fontWeight: 800,
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
                             flexShrink: 0,
-                            boxShadow: `0 8px 22px ${accent}44`,
+                            boxShadow: `0 8px 22px ${withAlpha(accent, 0.27)}`,
                           }}
                         >
                           {index + 1}
@@ -245,6 +260,7 @@ export const DiagramScene: React.FC<SceneProps> = ({scene, duration}) => {
                       </div>
                       <div
                         style={{
+                          fontFamily: theme.headingFamily,
                           fontSize: titleSize,
                           lineHeight: 1.18,
                           fontWeight: 700,
@@ -262,7 +278,7 @@ export const DiagramScene: React.FC<SceneProps> = ({scene, duration}) => {
                             fontSize: detailSize,
                             lineHeight: 1.32,
                             fontWeight: 500,
-                            color: "#B4C8E8",
+                            color: theme.detailText,
                             overflowWrap: "anywhere",
                           }}
                         >

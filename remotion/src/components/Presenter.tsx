@@ -1,4 +1,6 @@
 import {interpolate, useCurrentFrame} from "remotion";
+import {useTheme} from "../ThemeContext";
+import {withAlpha} from "../themes";
 
 type Props = {
   size?: number;
@@ -6,6 +8,8 @@ type Props = {
 
 export const Presenter: React.FC<Props> = ({size = 230}) => {
   const frame = useCurrentFrame();
+  const theme = useTheme();
+  const waveColor = theme.colors.accentSoft;
 
   const bob = Math.sin(frame / 20) * 4;
   const armSway = Math.sin(frame / 15) * 4;
@@ -191,7 +195,7 @@ export const Presenter: React.FC<Props> = ({size = 230}) => {
           {/* Collar / shoulders accent */}
           <path
             d="M198 170 C206 196 210 236 208 280"
-            stroke="rgba(125, 211, 252, 0.35)"
+            stroke={withAlpha(waveColor, 0.35)}
             strokeWidth="3"
             fill="none"
           />
@@ -206,14 +210,14 @@ export const Presenter: React.FC<Props> = ({size = 230}) => {
           >
             <path
               d="M186 128 C196 138 196 156 186 166"
-              stroke="#7DD3FC"
+              stroke={waveColor}
               strokeWidth="3.5"
               strokeLinecap="round"
               fill="none"
             />
             <path
               d="M198 116 C214 134 214 160 198 178"
-              stroke="#7DD3FC"
+              stroke={waveColor}
               strokeWidth="3"
               strokeLinecap="round"
               fill="none"

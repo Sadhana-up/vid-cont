@@ -1,7 +1,8 @@
 import {useMemo} from "react";
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from "remotion";
 import {clamp} from "../anim";
-import {colors, fontFamily} from "../theme";
+import {useTheme} from "../ThemeContext";
+import {withAlpha} from "../themes";
 import {activeSceneIndex} from "../timeline";
 import type {Lesson, TimedScene} from "../types";
 import {Presenter} from "./Presenter";
@@ -21,6 +22,7 @@ const splitSentences = (text: string): string[] => {
 };
 
 const SpeakerBars: React.FC<{frame: number}> = ({frame}) => {
+  const theme = useTheme();
   const heights = [0.45, 0.9, 0.65, 1, 0.55].map((base, index) => {
     const wave = 0.55 + 0.45 * Math.sin(frame / 4 + index * 1.15);
     return 8 + base * wave * 20;
@@ -43,7 +45,7 @@ const SpeakerBars: React.FC<{frame: number}> = ({frame}) => {
             width: 4,
             height,
             borderRadius: 4,
-            background: colors.accent,
+            background: theme.colors.accent,
             opacity: 0.9,
           }}
         />
@@ -57,6 +59,7 @@ const Captions: React.FC<{
   frame: number;
   fps: number;
 }> = ({scene, frame, fps}) => {
+  const theme = useTheme();
   const sentences = useMemo(
     () => splitSentences(scene.narration || ""),
     [scene.narration],
@@ -109,9 +112,9 @@ const Captions: React.FC<{
         gap: 20,
         padding: "22px 28px",
         borderRadius: 24,
-        background: "rgba(8, 14, 28, 0.82)",
-        border: "1.5px solid rgba(148, 190, 255, 0.22)",
-        boxShadow: "0 24px 60px rgba(0, 0, 0, 0.45)",
+        background: theme.captionBackground,
+        border: `1.5px solid ${theme.captionBorder}`,
+        boxShadow: theme.captionShadow,
         backdropFilter: "blur(18px)",
         minHeight: 108,
       }}
@@ -119,15 +122,17 @@ const Captions: React.FC<{
       <SpeakerBars frame={frame} />
       <div
         style={{
-          fontFamily,
+          fontFamily: theme.fontFamily,
           fontSize: 31,
           lineHeight: 1.38,
           fontWeight: 500,
-          color: colors.text,
+          color: theme.colors.text,
           opacity: 0.35 + opacity * 0.65,
           transform: `translateY(${(1 - opacity) * 6}px)`,
           letterSpacing: 0.1,
-          textShadow: "0 2px 12px rgba(0, 0, 0, 0.45)",
+          textShadow: theme.isLight
+            ? "none"
+            : "0 2px 12px rgba(0, 0, 0, 0.45)",
         }}
       >
         {sentences[active]}
@@ -139,6 +144,8 @@ const Captions: React.FC<{
 export const Chrome: React.FC<Props> = ({lesson, scenes}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const theme = useTheme();
+  const {colors} = theme;
   const sceneIndex = activeSceneIndex(scenes, frame);
   const scene = scenes[sceneIndex];
 
@@ -146,7 +153,7 @@ export const Chrome: React.FC<Props> = ({lesson, scenes}) => {
     <AbsoluteFill
       style={{
         pointerEvents: "none",
-        fontFamily,
+        fontFamily: theme.fontFamily,
       }}
     >
       <div
@@ -181,7 +188,7 @@ export const Chrome: React.FC<Props> = ({lesson, scenes}) => {
                 height: 11,
                 borderRadius: "50%",
                 background: colors.accent,
-                boxShadow: `0 0 18px ${colors.accent}`,
+                boxShadow: `0 0 18px ${withAlpha(colors.accent, 0.8)}`,
                 display: "inline-block",
               }}
             />
@@ -191,12 +198,13 @@ export const Chrome: React.FC<Props> = ({lesson, scenes}) => {
             <div
               style={{
                 marginTop: 8,
+                fontFamily: theme.headingFamily,
                 fontSize: 46,
                 fontWeight: 750,
                 lineHeight: 1.12,
                 color: colors.text,
                 letterSpacing: -0.8,
-                textShadow: "0 6px 26px rgba(0, 0, 0, 0.4)",
+                textShadow: theme.headingTextShadow,
               }}
             >
               {scene.heading}
@@ -217,9 +225,9 @@ export const Chrome: React.FC<Props> = ({lesson, scenes}) => {
             style={{
               padding: "9px 20px",
               borderRadius: 999,
-              background: "rgba(56, 189, 248, 0.12)",
-              border: "1.5px solid rgba(56, 189, 248, 0.38)",
-              color: "#BAE6FD",
+              background: withAlpha(colors.accent, 0.12),
+              border: `1.5px solid ${withAlpha(colors.accent, 0.38)}`,
+              color: colors.accentSoft,
               fontSize: 22,
               fontWeight: 650,
               letterSpacing: 0.4,
@@ -272,10 +280,10 @@ export const Chrome: React.FC<Props> = ({lesson, scenes}) => {
               style={{
                 flex: item.duration_in_frames,
                 borderRadius: 999,
-                background: "rgba(148, 190, 255, 0.16)",
+                background: theme.progressTrack,
                 overflow: "hidden",
                 boxShadow: isActive
-                  ? "0 0 14px rgba(56, 189, 248, 0.35)"
+                  ? `0 0 14px ${withAlpha(colors.accent, 0.35)}`
                   : undefined,
               }}
             >
@@ -286,14 +294,13 @@ export const Chrome: React.FC<Props> = ({lesson, scenes}) => {
                   borderRadius: 999,
                   background: isActive
                     ? `linear-gradient(90deg, ${colors.accent}, ${colors.accent2})`
-                    : "rgba(125, 211, 252, 0.55)",
+                    : withAlpha(colors.accentSoft, 0.55),
                 }}
               />
             </div>
           );
         })}
       </div>
-
     </AbsoluteFill>
   );
 };

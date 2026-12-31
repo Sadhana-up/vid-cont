@@ -1,6 +1,7 @@
 import {interpolate, spring, useCurrentFrame, useVideoConfig} from "remotion";
 import {clamp} from "../anim";
-import {cardStyle, colors, fontFamily} from "../theme";
+import {cardStyleFor, useTheme} from "../ThemeContext";
+import {withAlpha} from "../themes";
 import type {SceneProps} from "../types";
 
 const pickTitle = (scene: SceneProps["scene"]): {headline: string; sub: string} => {
@@ -20,6 +21,8 @@ const pickTitle = (scene: SceneProps["scene"]): {headline: string; sub: string} 
 export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const theme = useTheme();
+  const {colors} = theme;
   const {headline, sub} = pickTitle(scene);
 
   const headlineDelay = 8;
@@ -56,7 +59,7 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily,
+        fontFamily: theme.fontFamily,
       }}
     >
       <div
@@ -65,9 +68,9 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
           width: 780,
           height: 780,
           borderRadius: "50%",
-          border: "1.5px solid rgba(56, 189, 248, 0.16)",
+          border: `1.5px solid ${withAlpha(colors.accent, 0.16)}`,
           transform: `scale(${ringScale})`,
-          boxShadow: "inset 0 0 120px rgba(56, 189, 248, 0.06)",
+          boxShadow: `inset 0 0 120px ${withAlpha(colors.accent, 0.06)}`,
         }}
       />
       <div
@@ -76,7 +79,7 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
           width: 1020,
           height: 1020,
           borderRadius: "50%",
-          border: "1px dashed rgba(167, 139, 250, 0.14)",
+          border: `1px dashed ${withAlpha(colors.accent2, 0.14)}`,
           transform: `scale(${ringScale}) rotate(${frame * 0.12}deg)`,
         }}
       />
@@ -85,9 +88,10 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
           position: "absolute",
           right: 230,
           top: 250,
+          fontFamily: theme.headingFamily,
           fontSize: 260,
           fontWeight: 800,
-          color: "rgba(148, 190, 255, 0.055)",
+          color: theme.numberWatermark,
           lineHeight: 1,
           letterSpacing: -10,
           transform: `translateY(${float}px)`,
@@ -103,9 +107,7 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
           width: 1380,
           padding: "64px 78px",
           textAlign: "center",
-          ...cardStyle,
-          background:
-            "linear-gradient(160deg, rgba(23, 40, 72, 0.74), rgba(9, 16, 32, 0.72))",
+          ...cardStyleFor(theme),
           opacity: headlineIn,
           transform: `translateY(${(1 - headlineIn) * 64}px) scale(${0.94 + headlineIn * 0.06})`,
         }}
@@ -127,12 +129,13 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
 
         <div
           style={{
+            fontFamily: theme.headingFamily,
             fontSize: headlineSize,
             fontWeight: 800,
             lineHeight: 1.06,
             letterSpacing: -2.6,
             color: colors.text,
-            textShadow: "0 18px 50px rgba(0, 0, 0, 0.45)",
+            textShadow: theme.headingTextShadow,
             textWrap: "balance",
           }}
         >
@@ -146,7 +149,7 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
             width: `${lineProgress * 260}px`,
             borderRadius: 999,
             background: `linear-gradient(90deg, ${colors.accent}, ${colors.accent2}, ${colors.gold})`,
-            boxShadow: `0 0 28px ${colors.accent}66`,
+            boxShadow: `0 0 28px ${withAlpha(colors.accent, 0.4)}`,
           }}
         />
 
@@ -157,7 +160,7 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
               fontSize: sub.length > 72 ? 38 : 44,
               fontWeight: 550,
               lineHeight: 1.32,
-              color: "#C6D7F2",
+              color: theme.softText,
               textWrap: "balance",
               opacity: subIn,
               transform: `translateY(${(1 - subIn) * 26}px)`,
@@ -185,9 +188,9 @@ export const TitleScene: React.FC<SceneProps> = ({scene, index, duration}) => {
                 style={{
                   padding: "10px 22px",
                   borderRadius: 999,
-                  background: "rgba(56, 189, 248, 0.1)",
-                  border: "1.5px solid rgba(125, 211, 252, 0.28)",
-                  color: "#BAE6FD",
+                  background: withAlpha(colors.accent, 0.11),
+                  border: `1.5px solid ${withAlpha(colors.accentSoft, 0.32)}`,
+                  color: colors.accentSoft,
                   fontSize: 24,
                   fontWeight: 600,
                   letterSpacing: 0.3,

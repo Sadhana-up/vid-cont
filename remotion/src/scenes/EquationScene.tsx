@@ -1,7 +1,8 @@
 import {Fragment} from "react";
 import {spring, useCurrentFrame, useVideoConfig} from "remotion";
 import {clamp} from "../anim";
-import {cardStyle, colors, fontFamily, mathFamily} from "../theme";
+import {cardStyleFor, useTheme} from "../ThemeContext";
+import {withAlpha} from "../themes";
 import type {SceneProps} from "../types";
 
 const normalizeExpression = (value: string): string =>
@@ -51,6 +52,9 @@ const getExpressions = (scene: SceneProps["scene"]): string[] => {
 export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const theme = useTheme();
+  const {colors} = theme;
+  const card = cardStyleFor(theme);
   const expressions = getExpressions(scene);
 
   if (expressions.length === 0) {
@@ -64,7 +68,8 @@ export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
     config: {damping: 170, stiffness: 100, mass: 0.85},
   });
   const underline = clamp((frame - 22) / 24);
-  const noteStagger = notes.length > 0 ? Math.max(16, duration * 0.3 / notes.length) : 0;
+  const noteStagger =
+    notes.length > 0 ? Math.max(16, (duration * 0.3) / notes.length) : 0;
   const formulaSize = formula.length > 46 ? 64 : formula.length > 30 ? 78 : 92;
   const glowShift = Math.sin(frame / 30) * 8;
 
@@ -81,7 +86,7 @@ export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
         alignItems: "center",
         justifyContent: "center",
         gap: 38,
-        fontFamily,
+        fontFamily: theme.fontFamily,
       }}
     >
       <div
@@ -91,17 +96,11 @@ export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
           maxWidth: 1500,
           padding: "58px 72px 50px",
           borderRadius: 34,
-          ...cardStyle,
-          background:
-            "linear-gradient(150deg, rgba(23, 42, 78, 0.86), rgba(9, 17, 34, 0.9))",
+          ...card,
           opacity: formulaIn,
           transform: `translateY(${(1 - formulaIn) * 46}px) scale(${0.94 + formulaIn * 0.06})`,
           textAlign: "center",
-          boxShadow: `0 30px 90px rgba(0,0,0,0.48), 0 0 70px ${colors.accent}${Math.round(
-            0.1 * 255 + glowShift,
-          )
-            .toString(16)
-            .padStart(2, "0")}`,
+          boxShadow: `${theme.cardShadow}, 0 0 70px ${withAlpha(colors.accent, 0.18 + glowShift * 0.01)}`,
         }}
       >
         <div
@@ -118,12 +117,12 @@ export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
         </div>
         <div
           style={{
-            fontFamily: mathFamily,
+            fontFamily: theme.mathFamily,
             fontSize: formulaSize,
             lineHeight: 1.25,
             color: colors.text,
             letterSpacing: 0.4,
-            textShadow: "0 10px 36px rgba(0, 0, 0, 0.5)",
+            textShadow: theme.cardTextShadow,
             overflowWrap: "anywhere",
           }}
         >
@@ -136,7 +135,7 @@ export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
             width: `${underline * 72}%`,
             borderRadius: 999,
             background: `linear-gradient(90deg, transparent, ${colors.gold}, ${colors.accent}, ${colors.accent2}, transparent)`,
-            boxShadow: `0 0 24px ${colors.gold}55`,
+            boxShadow: `0 0 24px ${withAlpha(colors.gold, 0.35)}`,
           }}
         />
       </div>
@@ -169,9 +168,9 @@ export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
                   gap: 16,
                   padding: "22px 34px",
                   borderRadius: 22,
-                  background: "rgba(13, 24, 45, 0.86)",
-                  border: `1.5px solid ${accent}66`,
-                  boxShadow: `0 18px 44px rgba(0,0,0,0.36), 0 0 26px ${accent}24`,
+                  background: theme.cardBackground,
+                  border: `1.5px solid ${withAlpha(accent, 0.42)}`,
+                  boxShadow: `${theme.cardShadow}, 0 0 26px ${withAlpha(accent, 0.14)}`,
                   opacity: progress,
                   transform: `translateY(${(1 - progress) * 30}px) scale(${0.96 + progress * 0.04})`,
                   maxWidth: 1320,
@@ -183,16 +182,16 @@ export const EquationScene: React.FC<SceneProps> = ({scene, duration}) => {
                     height: 12,
                     borderRadius: "50%",
                     background: accent,
-                    boxShadow: `0 0 14px ${accent}`,
+                    boxShadow: `0 0 14px ${withAlpha(accent, 0.75)}`,
                     flexShrink: 0,
                   }}
                 />
                 <div
                   style={{
-                    fontFamily: mathFamily,
+                    fontFamily: theme.mathFamily,
                     fontSize: 34,
                     fontWeight: 600,
-                    color: "#D9E7FB",
+                    color: theme.softText,
                     lineHeight: 1.28,
                     overflowWrap: "anywhere",
                   }}

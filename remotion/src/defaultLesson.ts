@@ -5,6 +5,7 @@ export const DEMO_LESSON: Lesson = {
   question: "How do vaccines train the immune system?",
   title: "How Vaccines Train Your Immune System",
   subject: "Biology",
+  theme: "midnight",
   summary:
     "A practice drill for your body's defense squad: how vaccines teach immune cells to recognize and defeat germs.",
   language: "en",

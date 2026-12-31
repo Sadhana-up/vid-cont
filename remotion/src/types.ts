@@ -32,6 +32,7 @@ export type Lesson = {
   title: string;
   subject?: string;
   summary?: string;
+  theme?: string | null;
   language?: string;
   fps?: number;
   width?: number;

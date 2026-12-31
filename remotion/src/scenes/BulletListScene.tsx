@@ -1,5 +1,6 @@
 import {spring, useCurrentFrame, useVideoConfig} from "remotion";
-import {cardStyle, colors, fontFamily} from "../theme";
+import {cardStyleFor, useTheme} from "../ThemeContext";
+import {withAlpha} from "../themes";
 import type {SceneProps} from "../types";
 
 const getItems = (scene: SceneProps["scene"]): string[] => {
@@ -19,6 +20,9 @@ export const BulletListScene: React.FC<SceneProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
+  const theme = useTheme();
+  const {colors} = theme;
+  const card = cardStyleFor(theme);
   const items = getItems(scene);
 
   if (items.length === 0) {
@@ -30,6 +34,7 @@ export const BulletListScene: React.FC<SceneProps> = ({
   const stagger = items.length > 1 ? revealSpan / items.length : 0;
   const longest = Math.max(...items.map((item) => item.length));
   const fontSize = longest > 72 ? 30 : longest > 52 ? 34 : 38;
+  const badgeText = theme.isLight ? "#FFFFFF" : colors.bgDeep;
 
   return (
     <div
@@ -42,7 +47,7 @@ export const BulletListScene: React.FC<SceneProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily,
+        fontFamily: theme.fontFamily,
       }}
     >
       <div
@@ -80,11 +85,11 @@ export const BulletListScene: React.FC<SceneProps> = ({
                 gap: 26,
                 padding: columns === 1 ? "28px 38px" : "34px 34px",
                 borderRadius: 26,
-                ...cardStyle,
-                border: `1.5px solid ${isLatest ? `${accent}99` : colors.panelBorder}`,
+                ...card,
+                border: `1.5px solid ${isLatest ? withAlpha(accent, 0.6) : colors.panelBorder}`,
                 boxShadow: isLatest
-                  ? `0 22px 54px rgba(0,0,0,0.42), 0 0 34px ${accent}33`
-                  : cardStyle.boxShadow,
+                  ? `${theme.cardShadow}, 0 0 34px ${withAlpha(accent, 0.2)}`
+                  : card.boxShadow,
                 opacity: progress,
                 transform: `translateY(${(1 - progress) * 42}px) scale(${0.96 + progress * 0.04})`,
                 minHeight: columns === 1 ? 126 : 176,
@@ -101,9 +106,9 @@ export const BulletListScene: React.FC<SceneProps> = ({
                   justifyContent: "center",
                   fontSize: 26,
                   fontWeight: 800,
-                  color: colors.bgDeep,
+                  color: badgeText,
                   background: `linear-gradient(135deg, ${accent}, #FFFFFF)`,
-                  boxShadow: `0 10px 26px ${accent}44`,
+                  boxShadow: `0 10px 26px ${withAlpha(accent, 0.27)}`,
                   letterSpacing: -0.5,
                 }}
               >
@@ -111,6 +116,7 @@ export const BulletListScene: React.FC<SceneProps> = ({
               </div>
               <div
                 style={{
+                  fontFamily: theme.headingFamily,
                   fontSize,
                   lineHeight: 1.3,
                   fontWeight: 600,
