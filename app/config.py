@@ -21,6 +21,13 @@ class Settings(BaseSettings):
     job_ttl_seconds: int = 60 * 60
     render_enabled: bool = True
     remotion_render_timeout_seconds: int = 15 * 60
+    tts_enabled: bool = True
+    tts_provider: str = "kokoro"
+    tts_voice: str = "am_michael"
+    tts_speed: float = 1.0
+    tts_lang: str = "en-us"
+    tts_kokoro_model_path: str = "models/kokoro/kokoro-v1.0.onnx"
+    tts_kokoro_voices_path: str = "models/kokoro/voices-v1.0.bin"
 
     auth_db_path: str = "data/auth.db"
     session_ttl_seconds: int = 60 * 60 * 24 * 7
