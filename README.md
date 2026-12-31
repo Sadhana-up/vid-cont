@@ -105,6 +105,23 @@ node scripts/render.mjs ../output/lessons/test-vaccines-45s.json
 Set `CRX_RENDER_ENABLED=false` to stop jobs after the storyboard without
 rendering, or `CRX_TTS_ENABLED=false` to render silent videos.
 
+## Visual themes
+
+Every lesson gets a theme with its own background, palette, and fonts:
+
+| Theme        | Background               | Best for                         |
+| ------------ | ------------------------ | -------------------------------- |
+| `midnight`   | dark dot grid + glows    | space, physics, computer science |
+| `paper`      | warm ruled paper         | history, literature, humanities  |
+| `chalkboard` | green chalkboard + frame | biology, classroom, young learners |
+| `blueprint`  | technical blue grid      | math, engineering, technical topics |
+| `sunset`     | plum/orange with waves   | creative arts, inspiration       |
+
+The planner chooses `theme` based on subject, audience, and any explicit style
+request. If a lesson JSON has no theme, Remotion picks one deterministically
+from the title and subject. Override it by setting `"theme"` in the lesson JSON
+to one of the names above.
+
 ## Voice over (TTS)
 
 Narration is generated locally with Kokoro-82M through `kokoro-onnx` — free,
