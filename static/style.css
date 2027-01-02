@@ -1069,43 +1069,32 @@ a {
 
 .status {
   max-width: 760px;
-  margin: 16px auto 0;
-  padding: 13px 16px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  margin: 14px auto 0;
+  padding: 0 4px;
   animation: fadeUp 0.25s var(--ease) both;
 }
 
 .status-head {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 9px;
-  color: var(--text-2);
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--muted);
   font-size: 13.5px;
 }
 
-.progress-label {
-  color: var(--accent);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.bar {
-  height: 4px;
-  border-radius: 999px;
-  background: #e5e5e5;
-  overflow: hidden;
-}
-
-.bar-fill {
-  width: 0;
-  height: 100%;
-  border-radius: 999px;
+.status-head::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
   background: var(--accent);
-  transition: width 0.4s var(--ease);
+}
+
+.progress-label,
+.bar {
+  display: none;
 }
 
 .storyboard,
@@ -1203,6 +1192,33 @@ a {
 .research-block.narration p {
   color: var(--muted);
   font-style: italic;
+}
+
+.research-block p.streaming::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 1.05em;
+  margin-left: 4px;
+  vertical-align: -0.16em;
+  border-radius: 2px;
+  background: var(--accent);
+  animation: caret-blink 1s steps(2, start) infinite;
+}
+
+.diffuse-word {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(3px) scale(1.015);
+  animation: diffuse-in 0.6s var(--ease) forwards;
+}
+
+.diffuse-word.is-instant {
+  opacity: 1;
+  filter: none;
+  transform: none;
+  animation: none;
 }
 
 .scenes {
@@ -1331,6 +1347,29 @@ a {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes diffuse-in {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(3px) scale(1.015);
+  }
+  55% {
+    opacity: 0.8;
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes caret-blink {
+  to {
+    opacity: 0;
   }
 }
 

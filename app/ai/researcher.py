@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import os
 import uuid
+from collections.abc import AsyncIterator
 
 from dotenv import load_dotenv
 from google.adk.agents import LlmAgent
+from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
@@ -136,8 +138,8 @@ def _require_api_key() -> None:
         )
 
 
-async def run_research(question: str) -> str:
-    """Run the researcher agent for one question and return its text output."""
+async def stream_research(question: str) -> AsyncIterator[str]:
+    """Stream the researcher agent's text output chunk by chunk."""
     _require_api_key()
 
     session_id = uuid.uuid4().hex
@@ -157,20 +159,42 @@ async def run_research(question: str) -> str:
         ],
     )
 
-    text = ""
+    # ADK streams partial chunks and then re-emits one final non-partial chunk
+    # with the consolidated text. Forward only one of them to avoid duplicates.
+    saw_partial = False
     try:
         async for event in _runner.run_async(
-            user_id=USER_ID, session_id=session_id, new_message=message
+            user_id=USER_ID,
+            session_id=session_id,
+            new_message=message,
+            run_config=RunConfig(streaming_mode=StreamingMode.SSE),
         ):
-            if event.is_final_response() and event.content and event.content.parts:
-                text = event.content.parts[0].text or ""
+            if not event.content or not event.content.parts:
+                continue
+            for part in event.content.parts:
+                text = part.text
+                if not text or getattr(part, "thought", False):
+                    continue
+                if event.partial:
+                    saw_partial = True
+                elif saw_partial:
+                    continue
+                yield text
     finally:
         await _session_service.delete_session(
             app_name=APP_NAME, user_id=USER_ID, session_id=session_id
         )
 
-    if not text.strip():
+
+async def run_research(question: str) -> str:
+    """Run the researcher agent for one question and return its text output."""
+    chunks: list[str] = []
+    async for chunk in stream_research(question):
+        chunks.append(chunk)
+
+    text = "".join(chunks).strip()
+    if not text:
         raise RuntimeError("The researcher agent returned an empty response.")
-    if text.strip() == "OUT_OF_SCOPE":
+    if text == "OUT_OF_SCOPE":
         raise RuntimeError("The question is outside the app's educational scope.")
-    return text.strip()
+    return text

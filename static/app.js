@@ -114,6 +114,8 @@ let currentUser = null;
 let resetToken = null;
 let lastLessonJson = null;
 let lastResearch = null;
+let researchFinalized = false;
+let researchState = { explanation: null, narration: null };
 
 function showLandingView() {
   landingView.hidden = false;
@@ -222,6 +224,8 @@ function resetAppState() {
   activeJobId = null;
   lastLessonJson = null;
   lastResearch = null;
+  researchFinalized = false;
+  researchState = { explanation: null, narration: null };
   submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
   statusEl.hidden = true;
   videoSection.hidden = true;
@@ -424,9 +428,17 @@ function handleEvent(job) {
     return;
   }
 
-  if (job.research && job.research !== lastResearch) {
-    lastResearch = job.research;
-    renderResearch(job.research);
+  const researchDone = job.progress >= 60 || job.status !== "scripting";
+  if (job.research) {
+    if (job.research !== lastResearch) {
+      lastResearch = job.research;
+      renderResearch(job.research, { flush: researchDone });
+      researchFinalized = researchDone;
+      if (!researchDone) statusEl.hidden = true;
+    } else if (researchDone && !researchFinalized) {
+      renderResearch(job.research, { flush: true });
+      researchFinalized = true;
+    }
   }
 
   if (job.lesson) {
@@ -442,7 +454,12 @@ function handleEvent(job) {
       lessonVideo.src = job.video_url;
     }
     if (job.lesson && job.lesson.title) {
-      videoTitle.textContent = job.lesson.title;
+      if (videoTitle.textContent !== job.lesson.title) {
+        renderDiffusedText(videoTitle, job.lesson.title, {
+          stagger: 10,
+          maxDelay: 200,
+        });
+      }
     }
     videoSection.hidden = false;
   }
@@ -525,9 +542,106 @@ function handleSessionExpired() {
   showAuthNotice("Your session expired. Please sign in again.");
 }
 
+function buildDiffusedFragment(text, options = {}) {
+  const { stagger = 12, maxDelay = 360, animate = true } = options;
+  const fragment = document.createDocumentFragment();
+  const tokens = (text || "").match(/\S+\s*/g) || [];
+
+  tokens.forEach((token, index) => {
+    const match = token.match(/^(\S+)(\s*)$/);
+    const word = match ? match[1] : token;
+    const trailing = match ? match[2] : "";
+    const span = document.createElement("span");
+    span.className = animate ? "diffuse-word" : "diffuse-word is-instant";
+    span.textContent = word;
+    if (animate) {
+      span.style.animationDelay = `${Math.min(index * stagger, maxDelay)}ms`;
+    }
+    fragment.appendChild(span);
+    if (trailing) fragment.appendChild(document.createTextNode(trailing));
+  });
+
+  return { fragment, count: tokens.length };
+}
+
+function renderDiffusedText(el, text, options = {}) {
+  el.replaceChildren();
+  const { fragment } = buildDiffusedFragment(text, options);
+  el.appendChild(fragment);
+}
+
+function createDiffusedStream(el, options = {}) {
+  const { stagger = 12, maxDelay = 160 } = options;
+  let rendered = "";
+  let pending = "";
+
+  const append = (tokens, animate = true) => {
+    if (!tokens.length) return;
+    const fragment = document.createDocumentFragment();
+    tokens.forEach((token, index) => {
+      const match = token.match(/^(\S+)(\s*)$/);
+      const word = match ? match[1] : token;
+      const trailing = match ? match[2] : "";
+      const span = document.createElement("span");
+      span.className = animate ? "diffuse-word" : "diffuse-word is-instant";
+      span.textContent = word;
+      if (animate) {
+        span.style.animationDelay = `${Math.min(index * stagger, maxDelay)}ms`;
+      }
+      fragment.appendChild(span);
+      if (trailing) fragment.appendChild(document.createTextNode(trailing));
+    });
+    el.appendChild(fragment);
+  };
+
+  const flushPending = (animate = true) => {
+    if (!pending) return;
+    const token = pending;
+    pending = "";
+    append([token], animate);
+  };
+
+  const appendCombined = (delta, animate) => {
+    const combined = pending + delta;
+    pending = "";
+    const endsWithSpace = /\s$/.test(combined);
+    const tokens = combined.match(/\S+\s*/g) || [];
+    if (!endsWithSpace && tokens.length) {
+      pending = tokens.pop();
+    }
+    append(tokens, animate);
+  };
+
+  return {
+    set(text, { animate = true, flush = false } = {}) {
+      const next = text || "";
+      if (next === rendered) {
+        if (flush) flushPending(animate);
+        return;
+      }
+      if (!next.startsWith(rendered)) {
+        el.replaceChildren();
+        pending = "";
+        rendered = "";
+        appendCombined(next, animate);
+        rendered = next;
+      } else {
+        const delta = next.slice(rendered.length);
+        rendered = next;
+        appendCombined(delta, animate);
+      }
+      if (flush) flushPending(animate);
+    },
+    flush() {
+      flushPending(true);
+    },
+  };
+}
+
 function renderScene(scene, index) {
   const article = document.createElement("article");
   article.className = "scene";
+  article.style.animationDelay = `${Math.min(index * 45, 260)}ms`;
 
   const top = document.createElement("div");
   top.className = "scene-top";
@@ -538,27 +652,27 @@ function renderScene(scene, index) {
 
   const heading = document.createElement("span");
   heading.className = "scene-heading";
-  heading.textContent = scene.heading;
+  renderDiffusedText(heading, scene.heading, { stagger: 10, maxDelay: 180 });
 
   top.append(idx, heading);
 
   const narration = document.createElement("p");
   narration.className = "scene-narration";
-  narration.textContent = scene.narration;
+  renderDiffusedText(narration, scene.narration, { stagger: 7, maxDelay: 340 });
 
   const visual = document.createElement("div");
   visual.className = "scene-visual";
 
   const type = document.createElement("span");
   type.className = "chip type";
-  type.textContent = scene.visual.type;
+  renderDiffusedText(type, scene.visual.type, { stagger: 0, maxDelay: 0 });
   visual.appendChild(type);
 
   const items = [...(scene.visual.elements || []), ...(scene.visual.bullets || [])];
   for (const item of items) {
     const chip = document.createElement("span");
     chip.className = "chip";
-    chip.textContent = item;
+    renderDiffusedText(chip, item, { stagger: 6, maxDelay: 160 });
     visual.appendChild(chip);
   }
 
@@ -567,7 +681,7 @@ function renderScene(scene, index) {
 }
 
 function renderStoryboard(lesson) {
-  lessonTitle.textContent = lesson.title;
+  renderDiffusedText(lessonTitle, lesson.title, { stagger: 10, maxDelay: 220 });
   scenesEl.replaceChildren();
   lesson.scenes.forEach((scene, i) => scenesEl.appendChild(renderScene(scene, i)));
   storyboardEl.hidden = false;
@@ -577,44 +691,96 @@ function parseResearch(text) {
   const explanationMarker = "EXPLANATION:";
   const narrationMarker = "NARRATION:";
   const expIdx = text.indexOf(explanationMarker);
-  const narrIdx = text.indexOf(narrationMarker);
 
-  if (expIdx === -1 || narrIdx === -1 || narrIdx < expIdx) {
-    return { explanation: text.trim(), narration: "" };
+  if (expIdx === -1) {
+    return { explanation: "", narration: "" };
   }
 
-  const explanation = text
-    .slice(expIdx + explanationMarker.length, narrIdx)
-    .trim();
-  const narration = text.slice(narrIdx + narrationMarker.length).trim();
-  return { explanation, narration };
+  const rest = text.slice(expIdx + explanationMarker.length);
+  const narrIdx = rest.indexOf(narrationMarker);
+  if (narrIdx === -1) {
+    let explanation = rest;
+    const lastNewline = rest.lastIndexOf("\n");
+    if (lastNewline !== -1) {
+      const tail = rest.slice(lastNewline + 1).replace(/^\s+/, "");
+      if (tail && narrationMarker.startsWith(tail)) {
+        explanation = rest.slice(0, lastNewline);
+      }
+    }
+    return {
+      explanation: explanation.replace(/^\s+/, "").replace(/\s+$/, ""),
+      narration: "",
+    };
+  }
+
+  return {
+    explanation: rest.slice(0, narrIdx).replace(/^\s+/, "").replace(/\s+$/, ""),
+    narration: rest
+      .slice(narrIdx + narrationMarker.length)
+      .replace(/^\s+/, "")
+      .replace(/\s+$/, ""),
+  };
 }
 
-function researchBlock(label, body, className) {
+function ensureResearchBlock(kind) {
+  if (researchState[kind]) return researchState[kind];
+
   const block = document.createElement("div");
-  block.className = `research-block${className ? ` ${className}` : ""}`;
+  block.className =
+    kind === "narration" ? "research-block narration" : "research-block";
 
   const labelEl = document.createElement("span");
   labelEl.className = "research-label";
-  labelEl.textContent = label;
+  labelEl.textContent = kind === "narration" ? "Narration" : "Explanation";
 
   const textEl = document.createElement("p");
-  textEl.textContent = body;
-
   block.append(labelEl, textEl);
-  return block;
+
+  if (kind === "narration") {
+    researchBody.appendChild(block);
+  } else {
+    researchBody.prepend(block);
+  }
+
+  const state = {
+    block,
+    textEl,
+    stream: createDiffusedStream(textEl),
+  };
+  researchState[kind] = state;
+  return state;
 }
 
-function renderResearch(text) {
+function renderResearch(text, { flush = false } = {}) {
   if (!text) return;
 
   const { explanation, narration } = parseResearch(text);
-  researchBody.replaceChildren();
-  researchBody.appendChild(researchBlock("Explanation", explanation));
-  if (narration) {
-    researchBody.appendChild(researchBlock("Narration", narration, "narration"));
+
+  if (explanation) {
+    researchEl.hidden = false;
+    const state = ensureResearchBlock("explanation");
+    state.stream.set(explanation, { flush: flush && !narration });
+    state.textEl.classList.toggle("streaming", !flush && !narration);
   }
-  researchEl.hidden = false;
+
+  if (narration) {
+    if (researchState.explanation) {
+      researchState.explanation.stream.flush();
+      researchState.explanation.textEl.classList.remove("streaming");
+    }
+    researchEl.hidden = false;
+    const state = ensureResearchBlock("narration");
+    state.stream.set(narration, { flush });
+    state.textEl.classList.toggle("streaming", !flush);
+  }
+
+  if (flush) {
+    Object.values(researchState).forEach((state) => {
+      if (!state) return;
+      state.stream.flush();
+      state.textEl.classList.remove("streaming");
+    });
+  }
 }
 
 form.addEventListener("submit", async (event) => {
@@ -626,6 +792,8 @@ form.addEventListener("submit", async (event) => {
   activeJobId = null;
   lastLessonJson = null;
   lastResearch = null;
+  researchFinalized = false;
+  researchState = { explanation: null, narration: null };
   submitBtn.disabled = true;
   videoSection.hidden = true;
   lessonVideo.pause();

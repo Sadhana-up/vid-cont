@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from app.ai import run_plan, run_research
+from app.ai import run_plan, stream_research
 from app.ai.moderator import PolicyViolationError, check_question
 from app.config import settings
 from app.models import JobStatus, Lesson
@@ -66,8 +66,29 @@ async def run_pipeline(job_id: str, question: str) -> None:
             message="Analyzing the question...",
         )
 
-        store.update(job_id, progress=30, message="Researching the topic with ADK...")
-        research = await run_research(question)
+        store.update(
+            job_id,
+            progress=22,
+            message="Writing the explanation...",
+        )
+
+        research_chunks: list[str] = []
+        research = ""
+        async for chunk in stream_research(question):
+            research_chunks.append(chunk)
+            research = "".join(research_chunks)
+            store.update(
+                job_id,
+                progress=min(58, 22 + len(research) // 30),
+                message="Writing the explanation...",
+                research=research,
+            )
+
+        research = research.strip()
+        if not research:
+            raise RuntimeError("The researcher agent returned an empty response.")
+        if research == "OUT_OF_SCOPE":
+            raise RuntimeError("The question is outside the app's educational scope.")
 
         store.update(
             job_id,
