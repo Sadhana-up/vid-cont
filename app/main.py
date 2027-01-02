@@ -72,6 +72,13 @@ async def index() -> FileResponse:
     )
 
 
+@app.get("/welcome", include_in_schema=False)
+async def welcome() -> FileResponse:
+    return FileResponse(
+        STATIC_DIR / "welcome.html", headers={"Cache-Control": "no-store"}
+    )
+
+
 def main() -> None:
     import uvicorn
 
