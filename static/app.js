@@ -112,6 +112,8 @@ let activeStream = null;
 let activeJobId = null;
 let currentUser = null;
 let resetToken = null;
+let lastLessonJson = null;
+let lastResearch = null;
 
 function showLandingView() {
   landingView.hidden = false;
@@ -218,6 +220,8 @@ function setUser(user) {
 function resetAppState() {
   closeStream();
   activeJobId = null;
+  lastLessonJson = null;
+  lastResearch = null;
   submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
   statusEl.hidden = true;
   videoSection.hidden = true;
@@ -416,16 +420,21 @@ function handleEvent(job) {
   if (job.status === "error") {
     showError(job.error || "The job failed. Please try again.");
     closeStream();
-    submitBtn.disabled = false;
+    submitBtn.disabled = Boolean(currentUser && !currentUser.email_verified);
     return;
   }
 
-  if (job.research) {
+  if (job.research && job.research !== lastResearch) {
+    lastResearch = job.research;
     renderResearch(job.research);
   }
 
   if (job.lesson) {
-    renderStoryboard(job.lesson);
+    const lessonJson = JSON.stringify(job.lesson);
+    if (lessonJson !== lastLessonJson) {
+      lastLessonJson = lessonJson;
+      renderStoryboard(job.lesson);
+    }
   }
 
   if (job.video_url) {
@@ -615,7 +624,13 @@ form.addEventListener("submit", async (event) => {
 
   closeStream();
   activeJobId = null;
+  lastLessonJson = null;
+  lastResearch = null;
   submitBtn.disabled = true;
+  videoSection.hidden = true;
+  lessonVideo.pause();
+  lessonVideo.removeAttribute("src");
+  lessonVideo.load();
   storyboardEl.hidden = true;
   scenesEl.replaceChildren();
   researchEl.hidden = true;
