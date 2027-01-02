@@ -3,26 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CRX Explainer</title>
+  <meta name="theme-color" content="#f6f3ec" />
+  <title>CRX — Explainers</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <main class="shell">
     <section id="landing-view" class="landing-view" hidden>
-      <h1>Ask. Watch. Understand.</h1>
-      <p>
-        Type a question and we'll turn the answer into an animated explainer
-        storyboard.
-      </p>
-      <div class="landing-actions">
-        <a class="primary-btn btn-link" href="/signup">Create account</a>
-        <a class="secondary-btn btn-link" href="/login">Sign in</a>
+      <header class="landing-nav">
+        <a class="brand" href="/" aria-label="CRX home">crx<span>.</span></a>
+        <nav class="landing-nav-links" aria-label="Account">
+          <a class="nav-link" href="/welcome">How it works</a>
+          <a class="nav-link" href="/login">Sign in</a>
+          <a class="nav-pill" href="/signup">Sign up</a>
+        </nav>
+      </header>
+
+      <div class="landing-hero">
+        <h1>What do you want to understand?</h1>
+        <p class="landing-copy">
+          Ask a question and get a short animated explainer with narration.
+        </p>
+        <a class="landing-prompt" href="/signup" aria-label="Start with a question">
+          <span class="landing-prompt-text">Ask anything, like &ldquo;Why do seasons change?&rdquo;</span>
+          <span class="landing-prompt-btn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 19V5" />
+              <path d="m5 12 7-7 7 7" />
+            </svg>
+          </span>
+        </a>
+        <div class="prompt-suggestions">
+          <a class="suggestion" href="/signup">How do vaccines work?</a>
+          <a class="suggestion" href="/signup">Why is the sky blue?</a>
+          <a class="suggestion" href="/signup">What is compound interest?</a>
+        </div>
       </div>
+
+      <footer class="landing-footer">
+        <span>Explanations for curious people.</span>
+        <span class="landing-footer-right">
+          <a class="footer-link" href="/welcome">How it works</a>
+          <span>Written, drawn, voiced, rendered.</span>
+        </span>
+      </footer>
     </section>
 
     <section id="auth-view" class="auth-view" hidden>
       <div class="auth-card">
-        <a class="auth-home" href="/">&larr; Back to home</a>
+        <div class="auth-top">
+          <a class="brand auth-brand" href="/">crx<span>.</span></a>
+          <a class="auth-home" href="/">&larr; Home</a>
+        </div>
+        <h1 class="auth-title">Welcome to CRX</h1>
+        <p class="auth-sub">Sign in, or create an account to start learning.</p>
         <div id="auth-tabs" class="auth-tabs" role="tablist" aria-label="Authentication">
           <button
             id="tab-sign-in"
@@ -46,7 +80,7 @@
 
         <form id="sign-in-form" class="auth-form" novalidate>
           <label class="field" for="signin-email">
-            Email Address
+            Email
             <input
               id="signin-email"
               type="email"
@@ -90,7 +124,7 @@
 
         <form id="sign-up-form" class="auth-form" novalidate hidden>
           <label class="field" for="signup-name">
-            Full Name
+            Name
             <input
               id="signup-name"
               type="text"
@@ -100,7 +134,7 @@
             />
           </label>
           <label class="field" for="signup-email">
-            Email Address
+            Email
             <input
               id="signup-email"
               type="email"
@@ -144,7 +178,7 @@
             Enter your email and we'll send you a link to reset your password.
           </p>
           <label class="field" for="forgot-email">
-            Email Address
+            Email
             <input
               id="forgot-email"
               type="email"
@@ -242,15 +276,8 @@
     </section>
 
     <div id="app-view" hidden>
-      <header class="hero app-hero">
-        <h1>Ask. Watch. Understand.</h1>
-        <p>
-          Type a question and we'll turn the answer into an animated explainer
-          storyboard.
-        </p>
-      </header>
-
       <div class="user-bar">
+        <a class="brand app-brand" href="/" aria-label="CRX home">crx<span>.</span></a>
         <span id="user-avatar" class="user-avatar" aria-hidden="true"></span>
         <span class="user-meta">
           <strong id="user-name"></strong>
@@ -263,7 +290,7 @@
       <p id="app-notice" class="auth-notice app-notice" role="alert" hidden></p>
 
       <div id="verify-banner" class="verify-banner" hidden>
-        <span>Verify your email address to use the AI agent.</span>
+        <span>Verify your email address to start creating explainers.</span>
         <button id="resend-verify-btn" class="text-btn" type="button">
           Resend verification email
         </button>
@@ -279,11 +306,11 @@
         <form id="profile-form" class="account-form" novalidate>
           <h3>Profile</h3>
           <label class="field" for="profile-name">
-            Full Name
+            Name
             <input id="profile-name" type="text" autocomplete="name" required />
           </label>
           <label class="field" for="profile-email">
-            Email Address
+            Email
             <input id="profile-email" type="email" autocomplete="email" required />
           </label>
           <label class="field" for="profile-password">
@@ -403,7 +430,7 @@
             />
           </label>
           <label class="field" for="delete-email">
-            Confirm Email Address
+            Confirm Email
             <span class="field-hint">
               Required if you only use Google sign-in.
             </span>
@@ -424,6 +451,14 @@
           </button>
         </form>
       </section>
+
+      <header class="hero app-hero">
+        <h1>What are you curious about?</h1>
+        <p>
+          Ask a question and we'll turn it into a short animated explainer with
+          narration.
+        </p>
+      </header>
 
       <form id="ask-form" class="ask-form" autocomplete="off">
         <input
@@ -448,7 +483,7 @@
       <section id="video-section" class="storyboard video-section" hidden>
         <div class="storyboard-head">
           <h2 id="video-title">Your explainer video</h2>
-          <span class="badge">Remotion</span>
+          <span class="badge">rendered</span>
         </div>
         <video
           id="lesson-video"
@@ -461,8 +496,8 @@
 
       <section id="research" class="research" hidden>
         <div class="research-head">
-          <h2>AI explanation</h2>
-          <span class="badge">Google ADK</span>
+          <h2>Explanation</h2>
+          <span class="badge">research notes</span>
         </div>
         <div id="research-body" class="research-body"></div>
       </section>
@@ -470,7 +505,7 @@
       <section id="storyboard" class="storyboard" hidden>
         <div class="storyboard-head">
           <h2 id="lesson-title"></h2>
-          <span class="badge">storyboard preview</span>
+          <span class="badge">scene plan</span>
         </div>
         <div id="scenes" class="scenes"></div>
       </section>
@@ -478,8 +513,8 @@
       <p id="error" class="error" hidden></p>
 
       <footer class="note">
-        The explanation, storyboard, voice over, and animated video are generated
-        live with Google ADK, Kokoro TTS, and Remotion.
+        Every explanation, storyboard, narration, and video is generated live
+        with Google ADK, Kokoro TTS, and Remotion.
       </footer>
     </div>
   </main>
